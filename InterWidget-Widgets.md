@@ -33,17 +33,67 @@ A declarative YAML-backed settings and widget-binding controller (`Settings -> I
 
 ---
 
+### `Event`
+
+Static event and delayed-callback helpers (`Event -> InterWidgets`) for handling mouse clicks, widget hits, and one-shot background timers.
+
+* **Constructor:** `__init__(self, uid: str = "event")`
+* **Static Methods:**
+  * `on_mouse_down(event: py.event.Event, callback: Callable) -> bool` — triggers `callback()` on left mouse button down (`button == 1`) and returns `True` if matched
+  * `on_click(event: py.event.Event, widget, callback: Callable) -> bool` — triggers `callback()` when left-clicking inside `widget.rect` and returns `True` if matched
+  * `after(seconds: float, callback: Callable) -> None` — runs `callback()` after `seconds` on a daemon thread and logs any callback exception via `dev.error`
+
+---
+
+### `SGroup`
+
+A widget-group helper (`SGroup -> InterWidgets`) for shifting or animating a collection of widgets together relative to a first-widget anchor.
+
+* **Constructor:** `__init__(self, uid: str, widgets: list[Any] | tuple[Any, ...])`
+* **Methods:**
+  * `add(widget: Any)` — appends a widget to `self.widgets`
+  * `move(dx: int, dy: int)` — offsets `rect.x` and `rect.y` for every widget with a `rect` attribute
+  * `animated_move(target_center: tuple[int, int], duration: float = 0.6)` — computes the center delta from `self.widgets[0]` and queues `move_to(...)` on widgets that have both `animator` and `rect`
+
+---
+
+### `StateMachine`
+
+A state controller (`StateMachine -> InterWidgets`) that manages named state actions, per-state widget cleanup on transitions, and callbacks that run across states.
+
+* **Constructor:** `__init__(self, uid: str, states: Optional[dict[str, Callable[[], Any]]] = None, initial: Optional[str] = None, on_change: Optional[Callable[[str, str], None]] = None, app: Optional[Any] = None)`
+* **Properties & Methods:**
+  * `current` (`Optional[str]`) — returns the active state name
+  * `add(name: str, action: Callable[[], Any]) -> None` — registers a named state callback (raises `ValueError` if duplicate)
+  * `add_widget(state_name: str, widget: Renderable) -> None` — binds a widget to `state_name` and adds it to `app` if provided
+  * `all_states_do(callback: Callable[[str], Any], expect: list[str] | str | None = None) -> None` — registers a callback run on state entry except for states listed in `expect`
+  * `start() -> Any` — enters the initial state once
+  * `to(name: str) -> Any` — transitions from the current state to `name`, running cleanup/on-change hooks, the new state's action, and global actions
+
+
+
 ## Example
 
 ```python
-from spg import App, Label
+from spg import App, Label, StateMachine, Event
 from spg.widgets.settings import Settings
 
 
 class ThemeDemo(App):
     def __init__(self):
         super().__init__(title="Settings Demo", debug=True)
-        self.label = Label("greeting", "Hello PRISM", size=(240, 50), pos=(100, 100), color=(30, 30, 35), text_color=(240, 240, 240))
+        self.fsm = StateMachine(
+            "flow",
+            states={
+                "welcome": lambda: setattr(self.status, "text", "Welcome"),
+                "ready": lambda: setattr(self.status, "text", "Ready!"),
+            },
+            initial="welcome",
+            app=self,
+        )
+        self.fsm.start()
+        Event.after(1.5, lambda: self.fsm.to("ready"))
+        self.label = Label("greeting", "Hello", size=(240, 50), pos=(100, 100), color=(30, 30, 35), text_color=(240, 240, 240))
         self.add(self.label)
 
         schema = {
