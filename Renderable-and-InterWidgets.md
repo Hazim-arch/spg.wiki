@@ -4,7 +4,7 @@ In SPG, every element inherits from either [**Renderable**](https://github.com/H
 
 ## Core Base Classes
 
-### `Renderable`
+# `Renderable`
 Used for visual widgets that get drawn to the screen. It manages a `pygame.Rect` and `pygame.Surface` while providing built-in support for dirty rect tracking, rounded corners, animations (`self.animator`), and hover tooltips.
 
 * **Constructor:** `Renderable(uid, rect=None, surface=None)` *(defaults to `DEFAULT_SIZE = (100, 50)` if no `rect` or `surface` is passed)*
@@ -18,7 +18,7 @@ Used for visual widgets that get drawn to the screen. It manages a `pygame.Rect`
   * `hovered -> bool` *(read-only)* — Returns `True` if the mouse cursor is over the widget's rect.
   * `tooltip -> str | None` *(getter/setter)* — Sets or clears the hover tooltip text.
 
-### `InterWidgets`
+# `InterWidgets`
 Used for non-visual/logical components that need to exist inside the app loop without being rendered.
 
 * **Constructor:** `InterWidgets(uid)` — Assigns a unique identifier (`self.uid`).
